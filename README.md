@@ -182,6 +182,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the full suite against a MongoD
 
 ## Deployment
 
+See the [Vercel and Supabase migration guide](cloud/README.md) for the optional Postgres deployment, validation steps and rollback.
+
 The QA stack runs entirely on free tiers:
 
 | Piece | Service | Notes |

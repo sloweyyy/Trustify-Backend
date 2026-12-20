@@ -34,7 +34,6 @@ const createPayment = async (paymentData) => {
       userId,
     });
 
-    console.log('Payment Data:', payment);
     await payment.save();
 
     const paymentLinkResponse = await payOS.createPaymentLink({
@@ -47,7 +46,6 @@ const createPayment = async (paymentData) => {
 
     payment.checkoutUrl = paymentLinkResponse.checkoutUrl;
     await payment.save();
-    console.log('Payment Link Response:', paymentLinkResponse);
     return payment;
   } catch (error) {
     console.error('Error creating payment:', error.message);

@@ -50,10 +50,10 @@ const getDocumentCount = async (period) => {
   const previousEnd = moment(end).subtract(subtractValue, subtractUnit).toDate();
 
   const [currentCount, previousCount] = await Promise.all([
-    Document.count({
+    Document.countDocuments({
       createdAt: { $gte: start, $lte: end },
     }),
-    Document.count({
+    Document.countDocuments({
       createdAt: { $gte: previousStart, $lte: previousEnd },
     }),
   ]);

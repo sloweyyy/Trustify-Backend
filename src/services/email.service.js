@@ -27,7 +27,7 @@ if (!smtpConfigured) {
 const sendEmail = async (to, subject, html) => {
   const msg = { from: config.email.from, to, subject, html };
   const info = await transport.sendMail(msg);
-  if (!smtpConfigured) logger.info(`[email:not-sent] to=${to} subject="${subject}"`);
+  if (!smtpConfigured) logger.info('[email:not-sent] SMTP disabled');
   return info;
 };
 

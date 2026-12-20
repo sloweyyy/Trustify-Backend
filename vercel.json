@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": "public",
+  "installCommand": "yarn install --frozen-lockfile --ignore-scripts",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 120,
+      "includeFiles": "src/{public/templates/**,postgres/supabase-ca.crt}"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/index" }
+  ]
+}

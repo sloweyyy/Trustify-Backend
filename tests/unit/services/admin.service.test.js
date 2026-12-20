@@ -4,7 +4,7 @@ const adminService = require('../../../src/services/admin.service');
 
 jest.mock('../../../src/models', () => ({
   Document: {
-    count: jest.fn(),
+    countDocuments: jest.fn(),
     aggregate: jest.fn(),
   },
   User: {
@@ -32,12 +32,12 @@ describe('Admin Service', () => {
       const previousStart = moment(start).subtract(1, 'day').toDate();
       const previousEnd = moment(end).subtract(1, 'day').toDate();
 
-      Document.count.mockResolvedValueOnce(10).mockResolvedValueOnce(5);
+      Document.countDocuments.mockResolvedValueOnce(10).mockResolvedValueOnce(5);
 
       const result = await adminService.getDocumentCount(period);
 
-      expect(Document.count).toHaveBeenCalledWith({ createdAt: { $gte: start, $lte: end } });
-      expect(Document.count).toHaveBeenCalledWith({ createdAt: { $gte: previousStart, $lte: previousEnd } });
+      expect(Document.countDocuments).toHaveBeenCalledWith({ createdAt: { $gte: start, $lte: end } });
+      expect(Document.countDocuments).toHaveBeenCalledWith({ createdAt: { $gte: previousStart, $lte: previousEnd } });
       expect(result).toEqual({
         currentPeriod: { period, documentCount: 10 },
         previousPeriod: { period: `previous_${period}`, documentCount: 5 },
