@@ -22,3 +22,4 @@ uploads/
 
 # Private document storage (local driver)
 storage-private/
+.devnet-wallet.json

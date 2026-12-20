@@ -32,4 +32,4 @@ const startCronJob = () => {
   cron.schedule('0 0 * * *', updateAllPayments);
 };
 
-module.exports = { startCronJob };
+module.exports = { startCronJob, jobs: { deleteExpiredTokens, autoVerifyDocument, autoVerifySession, updateAllPayments } };

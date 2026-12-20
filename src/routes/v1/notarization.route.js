@@ -21,7 +21,6 @@ router.route('/upload-files').post(
   upload.array('files'),
   parseJson,
   (req, res, next) => {
-    console.log('Uploaded files:', req.files);
     req.body.amount = Number(req.body.amount);
     req.body.files = req.files.map((file) => file.originalname);
     req.body.fileIds = req.body.fileIds ? JSON.parse(req.body.fileIds) : [];

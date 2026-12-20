@@ -59,7 +59,9 @@ router.get(
       'Content-Security-Policy': `frame-ancestors 'self' ${process.env.CLIENT_URL || ''}`.trim(),
       'Referrer-Policy': 'no-referrer',
     });
-    return res.send(file.buffer);
+    // Keep private PDFs above the serverless buffered response limit readable.
+    res.write(file.buffer);
+    return res.end();
   })
 );
 

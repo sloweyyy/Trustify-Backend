@@ -776,15 +776,6 @@ const mintNFTs = async (orderCode) => {
           }
           outputFile.mintedAt = new Date();
           outputFile.sha256 = fileHash;
-          console.log('Adding NFT to wallet with data:', {
-            filename: outputFile.filename,
-            amount: document.amount,
-            tokenId: nftData.mintAddress,
-            tokenURI: ipfsUrl,
-            contractAddress: process.env.PROGRAM_ID,
-            mintAddress: nftData.mintAddress,
-            transactionSignature: nftData.transactionSignature,
-          });
           await userWalletService.addNFTToWallet(document.userId, {
             filename: outputFile.filename,
             mintAddress: nftData.mintAddress,

@@ -278,12 +278,6 @@ const joinSession = async (sessionId, action, userId) => {
     throw new ApiError(httpStatus.NOT_FOUND, 'User not found');
   }
 
-  console.log(
-    'Session users:',
-    session.users.map((u) => ({ email: u.email, status: u.status }))
-  );
-  console.log('Current user email:', user.email);
-
   const userIndex = session.users.findIndex((userItem) => userItem.email.toLowerCase() === user.email.toLowerCase());
 
   if (userIndex === -1) {
@@ -847,7 +841,6 @@ const forwardSessionStatus = async (sessionId, action, role, userId, feedback, f
       }
 
       newStatus = validStatuses[currentStatusIndex + 1];
-      console.log(feedback);
       if (!newStatus) {
         throw new ApiError(httpStatus.BAD_REQUEST, 'Session has already reached final status');
       }

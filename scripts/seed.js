@@ -44,14 +44,16 @@ const seedAccounts = async () => {
 };
 
 const run = async () => {
-  if (!process.env.MONGODB_URL) throw new Error('MONGODB_URL is not set');
-  await mongoose.connect(process.env.MONGODB_URL, { useNewUrlParser: true, useUnifiedTopology: true, useCreateIndex: true });
+  const pg = process.env.TRUSTIFY_DATABASE_URL && require('../src/postgres').connect();
+  if (!pg && !process.env.MONGODB_URL) throw new Error('MONGODB_URL is not set');
+  if (!pg) await mongoose.connect(process.env.MONGODB_URL, { useNewUrlParser: true, useUnifiedTopology: true, useCreateIndex: true });
   const counts = await seedCatalog();
   await seedAccounts();
   console.log(`Seeded ${counts.fields} fields, ${counts.services} services, ${accounts.length} accounts.`);
-  console.log(`QA accounts (password: ${password}):`);
+  console.log('QA accounts:');
   accounts.forEach((a) => console.log(`  ${a.role.padEnd(7)} ${a.email}`));
-  await mongoose.disconnect();
+  if (pg) await pg.end();
+  else await mongoose.disconnect();
 };
 
 run().catch((err) => {

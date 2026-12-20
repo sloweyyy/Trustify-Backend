@@ -9,6 +9,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_PASSWORD: local-ci
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
       mongo:
         image: mongo:6
         ports: ['27017:27017']
@@ -24,3 +32,9 @@ jobs:
           cache: yarn
       - run: yarn install --frozen-lockfile
       - run: yarn test --ci
+      - name: Check Postgres adapter on disposable databases
+        run: node cloud/test.cjs
+        env:
+          TRUSTIFY_DATABASE_URL: postgresql://postgres:local-ci@127.0.0.1:5432/postgres
+          TRUSTIFY_SCHEMA: trustify_stage
+          MONGODB_URL: mongodb://127.0.0.1:27017/trustify_migration_test

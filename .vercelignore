@@ -1,0 +1,13 @@
+*
+!api/
+!api/index.js
+!src/
+!src/**
+!public/
+!public/**
+!package.json
+!yarn.lock
+!vercel.json
+!programIDL.json
+**/.DS_Store
+**/.env*

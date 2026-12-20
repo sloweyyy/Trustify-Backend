@@ -35,7 +35,7 @@ const verifyFile = catchAsync(async (req, res) => {
     throw new ApiError(httpStatus.NOT_FOUND, 'Không tìm thấy bản ghi công chứng cho mã này');
   }
 
-  const fileHash = sha256(req.file.buffer);
+  const fileHash = req.verificationHash || sha256(req.file.buffer);
   const recordedHash = getRecordedHash(record.offChainMetadata);
   const properties = (record.offChainMetadata && record.offChainMetadata.properties) || {};
 

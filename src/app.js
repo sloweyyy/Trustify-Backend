@@ -30,8 +30,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(uploadDir, { fallthrough: false }));
 
 // liveness probe for the hosting platform
-app.get('/health', (req, res) => {
-  const dbUp = mongoose.connection.readyState === 1;
+app.get('/health', async (req, res) => {
+  let dbUp = mongoose.connection.readyState === 1;
+  if (process.env.TRUSTIFY_DATABASE_URL) {
+    dbUp = await require('./postgres').health().then(() => true, () => false);
+  }
   res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp, storage: storageDriver });
 });
 
@@ -74,6 +77,8 @@ passport.use('jwt', jwtStrategy);
 if (config.env === 'production') {
   app.use('/v1/auth', authLimiter);
 }
+
+if (process.env.TRUSTIFY_DATABASE_URL) require('./middlewares/hosted')(app);
 
 // v1 api routes; private file references in responses become signed links
 app.use('/v1', signFileRefs, routes);

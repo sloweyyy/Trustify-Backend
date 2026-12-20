@@ -20,7 +20,7 @@ async function createDevnetWallet() {
       secretKeyLength: privateKeyRaw.length,
     };
 
-    fs.writeFileSync('.devnet-wallet.json', JSON.stringify(walletInfo, null, 2));
+    fs.writeFileSync('.devnet-wallet.json', JSON.stringify(walletInfo, null, 2), { mode: 0o600, flag: 'wx' });
     console.log('Wallet created and saved to .devnet-wallet.json');
     console.log('Public Key:', publicKey);
     console.log('Secret Key Length:', privateKeyRaw.length, 'bytes');
@@ -37,17 +37,7 @@ async function createDevnetWallet() {
     const balance = await connection.getBalance(keypair.publicKey);
     console.log(`Wallet funded with ${balance / LAMPORTS_PER_SOL} SOL`);
 
-    // Display instructions
-    console.log('\n===== SETUP INSTRUCTIONS =====');
-    console.log('1. Add this to your .env file:');
-    console.log(`WALLET_PRIVATE_KEY=${privateKeyRaw.toString('base64')}`);
-    console.log('\n2. To use with devnet:');
-    console.log('NODE_ENV=production');
-    console.log('SOLANA_CLUSTER_URL=https://api.devnet.solana.com');
-    console.log('BUNDLR_NODE=https://devnet.bundlr.network');
-    console.log('BUNDLR_CURRENCY=solana');
-    console.log('\n3. Fund your Bundlr account:');
-    console.log('This will happen automatically when you run your app with the above configuration.');
+    console.log('Store the new devnet key in the deployment secret manager as WALLET_PRIVATE_KEY.');
     console.log('\nIMPORTANT: Keep your private key secure and do not commit it to version control!');
     console.log('============================');
   } catch (error) {

@@ -7,11 +7,11 @@
 REST API for **Trustify**, an online notarization (công chứng trực tuyến) platform. It handles document intake, notary review and digital signatures, payment, and minting each notarized document as an NFT on Solana.
 
 [![CI](https://github.com/sloweyyy/Trustify-Backend/actions/workflows/ci.yml/badge.svg)](https://github.com/sloweyyy/Trustify-Backend/actions/workflows/ci.yml)
-[![API health](https://img.shields.io/website?url=https%3A%2F%2Ftrustify-api-ar4i.onrender.com%2Fhealth&label=api)](https://trustify-api-ar4i.onrender.com/health)
+[![API health](https://img.shields.io/website?url=https%3A%2F%2Ftrustify-cloud.vercel.app%2Fhealth&label=api)](https://trustify-cloud.vercel.app/health)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/sloweyyy/Trustify-Backend)
 
-**[Live app](https://trustify-notary.vercel.app)** · **[API health](https://trustify-api-ar4i.onrender.com/health)** · **[Frontend](https://github.com/sloweyyy/Trustify-Frontend)** · **[Pitch deck](https://www.canva.com/design/DAGnFWahmVs/YdtYLPQEpEvYkGgjJCtqpg/view)**
+**[Live app](https://trustify.slowey.dev)** · **[API health](https://trustify-cloud.vercel.app/health)** · **[Frontend](https://github.com/sloweyyy/Trustify-Frontend)** · **[Pitch deck](https://www.canva.com/design/DAGnFWahmVs/YdtYLPQEpEvYkGgjJCtqpg/view)**
 
 </div>
 
@@ -62,9 +62,12 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-    Web["Web app<br/>React · Vercel"] -->|REST /v1| API["Trustify API<br/>Express · Render"]
-    API --> DB[("MongoDB Atlas")]
-    API --> Files[("File storage<br/>Supabase · Firebase · local")]
+    Web["Web app<br/>React · Vercel"] -->|REST /v1| API["Trustify API<br/>Express · Vercel"]
+    API --> DB[("Supabase Postgres")]
+    Web -->|Multipart via Vercel| Edge["Supabase Edge"]
+    Edge -->|File manifest| API
+    Jobs["Supabase Cron"] --> API
+    API --> Files[("File storage<br/>Supabase Storage")]
     API --> Chain["Solana devnet<br/>Metaplex NFTs"]
     API --> Pay["PayOS"]
     API --> AI["Gemini<br/>chat assistant"]
@@ -72,14 +75,14 @@ flowchart LR
     API --> Mail["SMTP"]
 ```
 
-Every external service is **optional**. Without its keys the API falls back safely, so it runs locally with only MongoDB:
+For local development, use MongoDB and a JWT secret. The API supports the following fallbacks.
 
 | Missing | Fallback |
 |---|---|
 | PayOS keys, or `PAYMENT_MODE=mock` | Checkout is simulated as paid, so the full flow still runs |
 | Supabase / Firebase | Private files go to `./storage-private`; public NFT metadata to `./uploads` |
 | Pinata | NFT metadata is stored in public file storage |
-| SMTP | Emails are written to the log instead of sent |
+| SMTP | Delivery is disabled and the server logs a diagnostic |
 | Google OAuth / Gemini | `/v1/auth/google` and `/v1/chatbot` return `503` |
 | `WALLET_PRIVATE_KEY` | A throwaway keypair is generated; minting fails without devnet SOL |
 
@@ -111,7 +114,7 @@ API_URL=http://localhost:3000/v1 node scripts/smoke-e2e.js
 | Command | What it does |
 |---|---|
 | `yarn dev` | Start with nodemon (development mode; Swagger enabled) |
-| `yarn start:prod` | Start with plain Node (used in production) |
+| `yarn start:prod` | Start the standalone Node server |
 | `yarn test` | Jest unit and integration tests (needs MongoDB) |
 | `yarn lint` | ESLint |
 | `yarn seed` | Upsert 10 fields, 45 services and 4 QA accounts (safe to re-run) |
@@ -120,11 +123,14 @@ API_URL=http://localhost:3000/v1 node scripts/smoke-e2e.js
 
 ## Configuration
 
-Copy `.env.example`; every variable is documented there. The important groups:
+Start with `.env.example` for local development. See the [hosted configuration](cloud/README.md) for Vercel and Supabase.
 
 | Variable | Required | Notes |
 |---|---|---|
-| `MONGODB_URL`, `JWT_SECRET` | ✅ | The only hard requirements |
+| `JWT_SECRET` | Yes | Sign login tokens |
+| `MONGODB_URL` | MongoDB | Used by the standalone server when no Postgres URL is set |
+| `TRUSTIFY_DATABASE_URL`, `TRUSTIFY_SCHEMA` | Postgres | Supabase transaction pooler and private schema |
+| `UPLOAD_SECRET`, `CRON_SECRET` | Vercel | Separate credentials for the upload relay and scheduled jobs |
 | `CLIENT_URL`, `SERVER_URL` | Production | Used for redirects, email links and local file URLs |
 | `STORAGE_DRIVER`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Optional | `supabase`, `firebase` or `local`; auto-detected from keys |
 | `SUPABASE_BUCKET`, `SUPABASE_PUBLIC_BUCKET` | Optional | Private document bucket (default `trustify-documents`) and public metadata bucket (default `trustify`) |
@@ -178,25 +184,25 @@ tests/                    # Jest unit + integration tests
 yarn test
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the full suite against a MongoDB service on every push and PR. GitGuardian scans every PR for secrets.
+GitHub Actions (`.github/workflows/ci.yml`) runs the full suite with disposable MongoDB and PostgreSQL services on main and pull requests. GitGuardian scans every PR for secrets.
 
 ## Deployment
 
-The QA stack runs entirely on free tiers:
+Follow the [deployment guide](cloud/README.md) for packaging, configuration, data migration and rollback.
 
-| Piece | Service | Notes |
-|---|---|---|
-| API | Render web service (`render.yaml`) | Node 20, `node src/index.js`, health check `/health`, auto-deploys from `main` |
-| Database | MongoDB Atlas M0 | Network access `0.0.0.0/0`, because Render's free tier has no static IPs |
-| Files | Supabase Storage | Private bucket `trustify-documents` (documents), public bucket `trustify` (NFT metadata only) |
-| Web app | Vercel | See the [frontend repo](https://github.com/sloweyyy/Trustify-Frontend) |
-| NFTs | Solana devnet | Wallet funded with devnet SOL |
+| Piece | Hosted QA environment |
+|---|---|
+| API | Vercel project `trustify-cloud`, Node 24 in Singapore, Express at `/v1` |
+| Database | Supabase Postgres with a private schema and transaction pooling |
+| Files | Supabase Storage with private documents and public fingerprint metadata |
+| Uploads | Supabase Edge relay for multipart requests, up to 5 MiB per file and 30 MiB per batch |
+| Jobs | Supabase Cron checks documents and sessions hourly. It checks payments and expired tokens daily. |
+| Web app | Vercel project `trustify-notary` |
+| Payments and certificates | Simulated payments and Solana devnet NFTs |
 
-After deploying, seed the database once:
-
-```bash
-MONGODB_URL=<atlas-url> yarn seed
-```
+The API uses a packaged deployment. Merging this repository alone does not deploy a new API version.
+Render is suspended. The Atlas snapshot is a rollback reference and receives no new writes.
+Use the seed script only on disposable QA databases.
 
 A `Dockerfile` (Node 20 Alpine) is included for container hosts.
 
@@ -204,8 +210,8 @@ A `Dockerfile` (Node 20 Alpine) is included for container hosts.
 
 | | |
 |---|---|
-| Web app | https://trustify-notary.vercel.app |
-| API | https://trustify-api-ar4i.onrender.com (sleeps after 15 minutes idle; the first request takes about a minute) |
+| Web app | https://trustify.slowey.dev |
+| API | https://trustify-cloud.vercel.app |
 
 | Role | Email | Password |
 |---|---|---|
