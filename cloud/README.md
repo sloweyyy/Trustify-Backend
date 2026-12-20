@@ -1,6 +1,6 @@
 # Trustify on Vercel and Supabase
 
-The hosted deployment keeps the Express API at `/v1`. The frontend can keep using Render until the migration checks pass. The browser demo still works independently.
+The hosted deployment keeps the Express API at `/v1`. The live frontend uses the Vercel API. Render remains suspended. The browser demo still works independently.
 
 ```mermaid
 flowchart LR
@@ -46,6 +46,6 @@ Mongoose 5 still validates inputs, runs hooks and populates references. A collec
 
 - Stop the old writer and scheduler during a short maintenance window. Recheck all records. Promote the candidate only after a clean check. Keep the frontend on its prior build until the new API and relay respond correctly.
 - Store the API cron secret in Supabase Vault as `trustify_cron_secret`. Verify the API hostname in [schedule.sql](schedule.sql) and apply it as the scheduler owner. Inspect cron history and pg_net responses for failures. Jobs use UTC.
-- Set the frontend production `REACT_APP_API_BASE_URL` to the promoted origin plus `/v1`, rebuild, and verify the public site and offline demo. Update the Render health workflow after cutover.
+- Set the frontend production `REACT_APP_API_BASE_URL` to the promoted origin plus `/v1`, rebuild, and verify the public site and offline demo. Check the hosted API workflow after cutover.
 - To roll back, pause the new writer and the four Trustify cron jobs first. If any writes occurred, reconcile the changed records into the old store before resuming Render and restoring the previous frontend build. The snapshot import does not provide continuous replication.
 - Free projects can still [pause after low activity](https://supabase.com/docs/guides/platform/free-project-pausing). Monitor usage and provider notifications. The offline demo is the fallback during outages.
